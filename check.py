@@ -1,0 +1,24 @@
+"""What the kit visuals holds, each on the real furb with a planted fault. In the folder of furb: PYTHONPATH=check uv run -q --no-project -p 3.14 --with pyte python -B kits/visuals/check.py"""
+import pathlib
+from play import prove
+
+def says(text): return "visuals window 9 | An answer shows more than words\n" + 'model say("""' + text.replace("\n", "\\n") + '""")\nopen 70x55\ntype go\nkey enter\nsee/30 Done\n'
+BARS = "```chart\nJoined rows\n | before | now\nMonday | 41 | 17\nTuesday | 4 | -2\n```"
+CURVE = "```chart\n" + "\n".join(f"h{n} | {n}" for n in range(1, 21)) + "\n```"
+LONG = "```chart\n" + "\n".join(f"d{n} | {n}" for n in range(1, 121)) + "\n```"
+ROWS = "| File | Rows |\n|---|---|\n| june.log | 900 |\n| august.log | – |\n| july.log | 1.2k |"
+TABLE = f"```table\n{ROWS}\n```"
+BUTTONS = "```buttons\nPart them now\nLeave them | Leave them as they are\n```"
+WRITTEN, FALLS, RISES = "june.log 900 august.log – july.log 1.2k", "Rows ▾ july.log 1.2k june.log 900 august.log –", "Rows ▴ june.log 900 july.log 1.2k august.log –"
+
+prove(str(pathlib.Path(__file__).parent), {
+  "an agent knows from its start what an answer can draw": ("visuals real 1 | An agent knows from its start what an answer can draw\nmodel pass\nsay go\nread/20 ```buttons", ('FIRST = {"say_draws"', 'LAST = {"say_draws"')),
+  "a chart has a bar for each number, and a name for each color": (says(BARS) + "see ■ before ■ now\nsee ▆ 41\nsee ▆ 17\nsee ▆ -2\ngone Monday |", ('"fence chart"', '"fence none"')),
+  "many rows are a curve, and the pointer names the row under it, as a press does on a phone": (says(CURVE) + "see h1 h20\npoint ▃▃\nsee h18 18\npress ██\nsee h20 20", ('press("point"', 'press("none"')),
+  "rows that share a column of a curve are all named there": (says(LONG) + "see d1 d120\npoint █\nsee d119 119 d120 120", ("[a:b]", "[a:a + 1]")),
+  "a press on the head of a table sorts it: the largest first, the other way, then as it was written": (says(TABLE) + f"see Rows {WRITTEN}\npress Rows\nsee {FALLS}\npress Rows\nsee {RISES}\npress Rows\nsee Rows {WRITTEN}", ("sorted_by(rows, *by) if by else rows", "rows")),
+  "a table of Markdown sorts too, and a new window shows it so": (says(ROWS) + f"see {WRITTEN}\npress Rows\nsee {FALLS[7:]}\nwait 1\nkill window\nopen 70x55\nsee/30 {FALLS[7:]}", ('"fence rows"', '"fence none"')),
+  "a press on a row of the fence answers with it": (says(TABLE) + "press july.log\nsee heard: july.log", ('press("gives"', 'press("none"')),
+  "visuals": (says(f"The rows:\n\n{TABLE}\n\n{BARS}\n\n{BUTTONS}").replace("An answer shows more than words", "An agent puts a chart, a table or a few buttons into its answer, and what he presses comes back to it")
+    + "see ▆ 41\npress july.log\nsee heard: july.log\npress Leave them\nsee heard: Leave them as they are\nsee Part them now ✓ Leave them", ('icon("done", "bold")', 'icon("open", "bold")')),
+})
