@@ -1,6 +1,6 @@
 """visuals: a chart, a table that sorts, and buttons, each as plain text in an answer, so it reads well where nothing draws it. What a person presses goes back as his words."""
 
-sorts = state("visuals", by={})  # the column by which he sorted a table, and whether the largest stands first
+sorts = state("visuals", by={}, at={})  # the column by which he sorted a table, and whether the largest stands first. And how far he moved a drawing
 bodies = []  # what a press on the page speaks of, by its number
 INKS = "call", "number", "keyword", "string"
 NUMBER = re.compile(r"([-+−]?)[$€£]?\s?(\d[\d,_]*(?:\.\d+)?|\.\d+)\s?([kKMB]?)(?:%|[A-Za-z/]{0,8})")
@@ -63,6 +63,22 @@ def curve(rows, wide):
 def points(which): key_, a, b = map(int, which.split()); return "   ".join(bodies[key_].split("\n")[a:b])
 @press("point", tip=points)
 def _(which): notice(points(which), "", 6)  # a finger rests on nothing, so it presses
+
+# A drawing of boxes and arrows keeps its lines, since each of them holds only beside the others. A press moves it by what is in sight.
+
+DRAWN = re.compile(r"[\u2500-\u257f]|[-=]{2}[+>|]|[+<|][-=]{2}")
+@functools.lru_cache(200)
+def part_of(body, at, free): return column(*[text(line[at:at + free], cut=True, role="code") for line in body.split("\n")])
+@draws("fence ", "fence text", "fence txt", "fence ascii")
+def drawing(below, body, wide=0):
+  free = room_of(wide) - 4
+  over_ = DRAWN.search(body) and max(map(size, body.split("\n"))) - free
+  if not over_ or over_ < 0: return below()
+  at = min(sorts.at.get(body, 0), over_)
+  says, to = (f"→ {over_ - at} more column{'s' * (over_ - at > 1)}", min(over_, at + free)) if at < over_ else ("← back to its start", 0)
+  return aired(column(part_of(body, at, free), "", text((says, "dim"), cut=True, on=f"shifts {named(body)} {to}")), "quiet", edge="none", pad=2)
+@press("shifts", tip="click to move the drawing")
+def _(which): body, at = asked(which); sorts.at = {**dict([*sorts.at.items()][-30:]), body: at}
 
 # A table: a press on its head sorts it, and in the fence `table` a press on a row answers with it.
 

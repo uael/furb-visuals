@@ -25,6 +25,6 @@ Leave them | Leave them as they are
 ```
 ````
 
-A row of a chart with several numbers has a bar for each, and more than 16 rows with one number are a curve, which names the row under the pointer, or the one that you press on a phone. A plain table of Markdown sorts too.
+A row of a chart with several numbers has a bar for each, and more than 16 rows with one number are a curve, which names the row under the pointer, or the one that you press on a phone. A plain table of Markdown sorts too. A drawing of boxes and arrows that is wider than the page keeps its lines, and a press moves it.
 
 `check.py` holds what a person sees of it, each with a planted fault. In the folder of furb: `PYTHONPATH=check uv run -q --no-project -p 3.14 --with pyte python -B ~/.furb/home/kits/visuals/check.py`

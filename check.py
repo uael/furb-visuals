@@ -8,6 +8,7 @@ CURVE = "```chart\n" + "\n".join(f"h{n} | {n}" for n in range(1, 21)) + "\n```"
 LONG = "```chart\n" + "\n".join(f"d{n} | {n}" for n in range(1, 121)) + "\n```"
 ROWS = "| File | Rows |\n|---|---|\n| june.log | 900 |\n| august.log | – |\n| july.log | 1.2k |"
 TABLE = f"```table\n{ROWS}\n```"
+WIDE = "```\n+--------+   +--------------------------------------+   +--------------+\n| window |-->| the daemon, its log and what it sends |-->| an agent now |\n+--------+   +--------------------------------------+   +--------------+\n```"
 BUTTONS = "```buttons\nPart them now\nLeave them | Leave them as they are\n```"
 WRITTEN, FALLS, RISES = "june.log 900 august.log – july.log 1.2k", "Rows ▾ july.log 1.2k june.log 900 august.log –", "Rows ▴ june.log 900 july.log 1.2k august.log –"
 
@@ -19,6 +20,7 @@ prove(str(pathlib.Path(__file__).parent), {
   "a press on the head of a table sorts it: the largest first, the other way, then as it was written": (says(TABLE) + f"see Rows {WRITTEN}\npress Rows\nsee {FALLS}\npress Rows\nsee {RISES}\npress Rows\nsee Rows {WRITTEN}", ("sorted_by(rows, *by) if by else rows", "rows")),
   "a table of Markdown sorts too, and a new window shows it so": (says(ROWS) + f"see {WRITTEN}\npress Rows\nsee {FALLS[7:]}\nwait 1\nkill window\nopen 70x55\nsee/30 {FALLS[7:]}", ('"fence rows"', '"fence none"')),
   "a press on a row of the fence answers with it": (says(TABLE) + "press july.log\nsee heard: july.log", ('press("gives"', 'press("none"')),
+  "a drawing that is too wide keeps its lines, and a press moves it": (says(WIDE) + "see → 17 more columns\ngone an agent now\npress more columns\nsee an agent now |\npress back to its start\nsee | window |", ("line[at:at + free]", "line[:free]")),
   "visuals": (says(f"The rows:\n\n{TABLE}\n\n{BARS}\n\n{BUTTONS}").replace("An answer shows more than words", "An agent puts a chart, a table or a few buttons into its answer, and what he presses comes back to it")
     + "see ▆ 41\npress july.log\nsee heard: july.log\npress Leave them\nsee heard: Leave them as they are\nsee Part them now ✓ Leave them", ('icon("done", "bold")', 'icon("open", "bold")')),
 })
