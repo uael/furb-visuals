@@ -1,18 +1,24 @@
-"""visuals: a chart, a table that sorts, and buttons, each as plain text in an answer, so it reads well where nothing draws it. What a person presses goes back as his words."""
+"""charts: a chart, a table that sorts, and buttons, each as plain text in an answer, so it reads well where nothing draws it. What a person presses goes back as his words."""
 
-sorts = state("visuals", by={}, at={})  # the column by which he sorted a table, and whether the largest stands first. And how far he moved a drawing
+me.parts = getattr(me, "parts", False)  # an app draws each part itself. furb 0.5.0 knows none
+sorts = state("charts", by={}, at={})  # the column by which he sorted a table, and whether the largest stands first. And how far he moved a drawing
 bodies = []  # what a press on the page speaks of, by its number
 INKS = "call", "number", "keyword", "string"
-NUMBER = re.compile(r"([-+−]?)[$€£]?\s?(\d[\d,_]*(?:\.\d+)?|\.\d+)\s?([kKMB]?)(?:%|[A-Za-z/]{0,8})")
+NUMBER = re.compile(r"([-+−]?)[$€£]?\s?(\d[\d,_]*(?:\.\d+)?|\.\d+)(\s?(?:%|[A-Za-z/]{0,9}))")
+UNIT = re.compile(r"\s?([kKMGT]?)(i?)(?:B|b|bit|bps|Hz|Wh?|g|m)?(?:/\w+)?")
 
 def named(body):
   if body not in bodies: bodies.append(body)
   return bodies.index(body)
 def asked(which): key_, n = which.split(" "); return bodies[int(key_)], int(n)
+def times(unit):
+  """What a unit makes of its number. $3B is a billion, and 512 B are bytes."""
+  m = UNIT.fullmatch(unit)
+  return 1e9 if unit == "B" else (1024 if m[2] else 1000) ** " kMGT".index(m[1].replace("K", "k") or " ") if m else 1
 def number(said):
   """What a cell counts, such as `1,204`, `$3.20`, `41 %` or `12k`, or None."""
   m = NUMBER.fullmatch(re.sub("[*`]", "", said).strip())
-  return m and float(re.sub("[,_]", "", m[2])) * {"k": 1e3, "K": 1e3, "M": 1e6, "B": 1e9}.get(m[3], 1) * (-1 if m[1] in ("-", "−") and m[1] else 1)
+  return m and float(re.sub("[,_]", "", m[2])) * times(m[3]) * (-1 if m[1] in ("-", "−") and m[1] else 1)
 def cells(line):
   """The cells of a row between `|`, or else between tabs, commas or colons, or a word and the number behind it."""
   if "|" in line: return [c.strip().replace("\\|", "|") for c in re.split(r"(?<!\\)\|", line.strip().strip("|"))]
@@ -27,26 +33,32 @@ def room_of(wide): return min(wide or READS, me.width - 2 * edge() - 6)
 
 @draws("fence chart")
 def chart(below, body, wide=0):
-  title, head, rows, wide = [], [], [], room_of(wide)
-  for one_ in map(cells, (line for line in body.split("\n") if line.strip(" |:-"))):
-    if one_[1:] and all(number(c) is not None for c in one_[1:]): rows.append(one_)
-    elif one_[1:]: head = one_
-    elif not rows: title.append(text((one_[0], "bold")))
-  if rows: return column(*title, *(curve(rows, wide) if len(rows) > 16 and all(len(r) == 2 for r in rows) else bars(head, rows, wide)))
+  wide, lines = 38 if me.parts else room_of(wide), [line for line in body.split("\n") if line.strip(" |:-")]  # an app says no width: so many letters stand on a phone
+  parted = [line for line in lines if "|" in line] or lines
+  if not parted: return
+  title, rows = lines[:lines.index(parted[0])], [*map(cells, parted)]  # above rows with a bar a line with none is the title, whatever it holds
+  while rows and not rows[0][1:]: title.append(rows.pop(0)[0])
+  counts = lambda row: any(number(c) is not None for c in row[1:])
+  head = rows.pop(0) if rows[1:] and (not counts(rows[0]) or len(rows[0]) < len(rows[1])) else []
+  rows = [r for r in rows if r[1:]]
+  if not any(map(counts, rows)): return
+  many_ = [r for r in rows if number(r[1]) is not None]
+  return column(*[text((line.strip(), "bold")) for line in title], *(curve(many_, wide) if len(many_) > 16 and all(len(r) == 2 for r in rows) else bars(head, rows, wide)))
 
 def bars(head, rows, wide):
   several = any(r[2:] for r in rows)
-  if several and head: yield text(*[piece for n, name in enumerate(head[1 - max(map(len, rows)):]) for piece in (icon("swatch", INKS[n % 4]), (name + "   ", "dim"))])
-  every = [number(c) for r in rows for c in r[1:]]
+  if several and head: yield text(*[piece for n, name in enumerate(head[1 - max(map(len, rows)):]) for piece in (icon("swatch", INKS[n % 4]), (name + "   ", "dim"))], role="code")
+  every = [number(c) or 0 for r in rows for c in r[1:]]
   names, says, low = min(max(size(r[0]) for r in rows), wide // 3), max(size(c) for r in rows for c in r[1:]), min(0, *every)
   free, span_ = max(4, min(70, wide - names - says - 4)), max(0, *every) - low or 1
   for r in rows:
-    if several and r is not rows[0]: yield ""
+    if several and r is not rows[0]: yield text("", role="code")
     name = short(r[0], names)
     for n, said in enumerate(r[1:]):
-      long, zero = abs(number(said)) / span_ * free, round(-low / span_ * free)
+      worth = number(said) or 0  # a gap has no bar
+      long, zero = abs(worth) / span_ * free, round(-low / span_ * free)
       long = max(1, round(long)) if long else 0
-      yield text((" " * (zero - long * (number(said) < 0)) + "▆" * long, INKS[n % 4]), f" {said}", lead=((name + " " * (names - size(name)) if not n else " " * names) + "  ", "dim"), cut=True)
+      yield text((" " * (zero - long * (worth < 0)) + "▆" * long, INKS[n % 4]), f" {said}", lead=((name + " " * (names - size(name)) if not n else " " * names) + "  ", "dim"), cut=True, role="code")
 
 def curve(rows, wide):
   """One number in many rows, as they moved. Rows that share a column stand there by their middle, and it names each of them."""
@@ -57,9 +69,9 @@ def curve(rows, wide):
   ends = [n * len(rows) // many_ for n in range(many_ + 1)]
   high = [(sum(those[a:b]) / (b - a) - low) / span_ * 48 for a, b in zip(ends, ends[1:])]
   for y in range(5, -1, -1):
-    yield text(*[(" ▁▂▃▄▅▆▇█"[max(0, min(8, round(h - 8 * y)))] * each, INKS[0], f"point {key_} {a} {b}") for h, a, b in zip(high, ends, ends[1:])], lead=({5: most, 0: f"{low:g}"}.get(y, "").rjust(left - 2) + "  ", "dim aside"), cut=True)
+    yield text(*[(" ▁▂▃▄▅▆▇█"[max(0, min(8, round(h - 8 * y)))] * each, INKS[0], f"point {key_} {a} {b}") for h, a, b in zip(high, ends, ends[1:])], lead=({5: most, 0: f"{low:g}"}.get(y, "").rjust(left - 2) + "  ", "dim aside"), cut=True, role="code")
   first, last = rows[0][0], rows[-1][0]
-  yield text((first + " " * max(2, many_ * each - size(first) - size(last)) + last, "dim"), lead=" " * left, cut=True)
+  yield text((first + " " * max(2, many_ * each - size(first) - size(last)) + last, "dim"), lead=" " * left, cut=True, role="code")
 def points(which): key_, a, b = map(int, which.split()); return "   ".join(bodies[key_].split("\n")[a:b])
 @press("point", tip=points)
 def _(which): notice(points(which), "", 6)  # a finger rests on nothing, so it presses
@@ -140,6 +152,7 @@ def taken(body, those):
 def buttons(below, body, wide=0):
   key_, those, free, lines, used = named(body), options(body), room_of(wide), [[]], 0
   took = taken(body, [said for _, said in those])
+  if me.parts: return column(*[box(text(*[icon("done", "bold"), " "] * (said == took), (name, "dim" if took and said != took else "bold")), fill="quiet", on="" if took else f"gives {key_} {n}") for n, (name, said) in enumerate(those)])
   for n, (name, said) in enumerate(those):
     mine, name = said == took, short(name, free - 6)
     long = size(name) + 4 + 2 * mine

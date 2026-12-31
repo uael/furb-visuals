@@ -1,30 +1,43 @@
-# Charts and tables, a kit of [furb](https://github.com/uael/furb2)
+# Charts
 
-An answer of an agent can hold a chart, a table that you sort by a press on its head, and buttons. What you press goes to the agent as your answer.
+Lets agents answer with charts, tables and buttons. You sort a table with a click, and a button sends your answer.
 
-To begin, type `/install uael/furb-visuals`.
+<img src="window.webp" width="760" alt="The answer to a question about the orders of a week: a chart with two bars for each day, and two buttons below it, Find out why and Compare the month.">
 
-An agent writes each of them as a fence in Markdown, so it still reads well where nothing draws it:
+It's a kit for [furb](https://github.com/uael/furb). In a session, type:
+
+```
+/install charts
+```
+
+Just ask, such as `Show the failed tests of each day as a chart` or `Give me three names to choose from, as buttons`.
+
+| In an answer | What you can do |
+| --- | --- |
+| a table | click the head of a column to sort by it. A second click turns the order around, a third one brings back the first order |
+| a table to choose from | click a row to answer with it |
+| buttons | click one to send the words behind it as your message |
+| a curve | point at it to see the label and the number at that spot |
+| a drawing that is wider than the page | click `more columns` to move it |
+
+## What the agent writes
+
+It's Markdown, so an answer can still be read where nothing draws it:
 
 ````markdown
 ```chart
-Joined rows for each day
+Failed tests
 Monday | 41
 Tuesday | 17
 ```
 
-```table
-| File | Rows |
-|---|---|
-| june.log | 9 |
-```
-
 ```buttons
-Part them now
+Fix them now
 Leave them | Leave them as they are
 ```
 ````
 
-A row of a chart with several numbers has a bar for each, and more than 16 rows with one number are a curve, which names the row under the pointer, or the one that you press on a phone. A plain table of Markdown sorts too. A drawing of boxes and arrows that is wider than the page keeps its lines, and a press moves it.
+## Limits
 
-`check.py` holds what a person sees of it, each with a planted fault. In the folder of furb: `PYTHONPATH=check uv run -q --no-project -p 3.14 --with pyte python -B ~/.furb/home/kits/visuals/check.py`
+- A chart draws a bar for each number. With more than 16 rows of one number each, it draws a curve instead.
+- A chart with no numbers in it is shown as plain text.
