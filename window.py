@@ -50,7 +50,7 @@ def bars(head, rows, wide):
   if several and head: yield text(*[piece for n, name in enumerate(head[1 - max(map(len, rows)):]) for piece in (icon("swatch", INKS[n % 4]), (name + "   ", "dim"))], role="code")
   every = [number(c) or 0 for r in rows for c in r[1:]]
   names, says, low = min(max(size(r[0]) for r in rows), wide // 3), max(size(c) for r in rows for c in r[1:]), min(0, *every)
-  free, span_ = max(4, min(70, wide - names - says - 4)), max(0, *every) - low or 1
+  free, span_ = max(4, wide - names - says - 4), max(0, *every) - low or 1
   for r in rows:
     if several and r is not rows[0]: yield text("", role="code")
     name = short(r[0], names)
@@ -65,7 +65,7 @@ def curve(rows, wide):
   key_, those, most = named("\n".join("  ".join(r) for r in rows)), [number(r[1]) for r in rows], max(rows, key=lambda r: number(r[1]))[1]
   left = size(most) + 2
   many_, low = min(len(rows), wide - left), min(0, *those)
-  each, span_ = min(2, (wide - left) // many_), max(0, *those) - low or 1
+  each, span_ = (wide - left) // many_, max(0, *those) - low or 1
   ends = [n * len(rows) // many_ for n in range(many_ + 1)]
   high = [(sum(those[a:b]) / (b - a) - low) / span_ * 48 for a, b in zip(ends, ends[1:])]
   for y in range(5, -1, -1):
