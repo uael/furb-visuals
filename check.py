@@ -5,6 +5,7 @@ from play import prove
 def says(text): return "charts window 9 | An answer shows more than words\n" + 'model say("""' + text.replace("\n", "\\n") + '""")\nopen 70x55\ntype go\nkey enter\nsee/30 Done\n'
 BARS = "```chart\nJoined rows\n | before | now\nMonday | 41 | 17\nTuesday | 4 | -2\n```"
 CURVE = "```chart\n" + "\n".join(f"h{n} | {n}" for n in range(1, 21)) + "\n```"
+FEW = "```chart\n" + "\n".join(f"{'the first hour of a long night in June ' * (n == 1)}{'the end of it ' * (n == 22)}h{n} | {n * 10 if n < 9 else -12345678 if n == 9 else 1}" for n in range(1, 23)) + "\n```"
 LONG = "```chart\n" + "\n".join(f"d{n} | {n}" for n in range(1, 121)) + "\n```"
 ROWS = "| File | Rows |\n|---|---|\n| june.log | 900 |\n| august.log | – |\n| july.log | 1.2k |"
 TABLE = f"```table\n{ROWS}\n```"
@@ -15,7 +16,8 @@ WRITTEN, FALLS, RISES = "june.log 900 august.log – july.log 1.2k", "Rows ▾ j
 prove(str(pathlib.Path(__file__).parent), {
   "an agent knows from its start what an answer can draw": ("charts real 1 | An agent knows from its start what an answer can draw\nmodel pass\nsay go\nread/20 ```buttons", ('FIRST = {"say_draws"', 'LAST = {"say_draws"')),
   "a chart has a bar for each number, and a name for each color": (says(BARS) + "see ■ before ■ now\nsee ▆ 41\nsee ▆ 17\nsee ▆ -2\ngone Monday |", ('"fence chart"', '"fence none"')),
-  "many rows are a curve, and the pointer names the row under it, as a press does on a phone": (says(CURVE) + "see h1 h20\npoint ▃▃\nsee h18 18\npress ██\nsee h20 20", ('press("point"', 'press("none"')),
+  "many rows are a curve, and the pointer names the row under it, as a press does on a phone": (says(CURVE) + "see h1 h20\nsee " + "█" * 48 + "\npoint ▃▃\nsee h18 18\npress ██\nsee h20 20", ('press("point"', 'press("none"')),
+  "a curve with a lowest number longer than its largest one is whole, also with long names at its ends and in a very narrow window": (says(FEW) + "see -1.23457e+07\nsee June h1 the end of it h22\ngone …+\nsize 20x55\nsee -1.23457e+07 █\ngone █…\ngone h9 |", ('max(size(most), size(f"{low:g}"))', "size(most)")),
   "rows that share a column of a curve are all named there": (says(LONG) + "see d1 d120\npoint █\nsee d119 119 d120 120", ("[a:b]", "[a:a + 1]")),
   "a press on the head of a table sorts it: the largest first, the other way, then as it was written": (says(TABLE) + f"see Rows {WRITTEN}\npress Rows\nsee {FALLS}\npress Rows\nsee {RISES}\npress Rows\nsee Rows {WRITTEN}", ("sorted_by(rows, *by) if by else rows", "rows")),
   "a table of Markdown sorts too, and a new window shows it so": (says(ROWS) + f"see {WRITTEN}\npress Rows\nsee {FALLS[7:]}\nwait 1\nkill window\nopen 70x55\nsee/30 {FALLS[7:]}", ('"fence rows"', '"fence none"')),

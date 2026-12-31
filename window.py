@@ -63,15 +63,17 @@ def bars(head, rows, wide):
 def curve(rows, wide):
   """One number in many rows, as they moved. Rows that share a column stand there by their middle, and it names each of them."""
   key_, those, most = named("\n".join("  ".join(r) for r in rows)), [number(r[1]) for r in rows], max(rows, key=lambda r: number(r[1]))[1]
-  left = size(most) + 2
-  many_, low = min(len(rows), wide - left), min(0, *those)
-  each, span_ = (wide - left) // many_, max(0, *those) - low or 1
+  low = min(0, *those)
+  free, span_ = max(1, wide - (left := max(size(most), size(f"{low:g}")) + 2)), max(0, *those) - low or 1
+  many_ = min(len(rows), free)
+  each = [(n + 1) * free // many_ - n * free // many_ for n in range(many_)]  # some have a cell more, so the curve ends at the edge
   ends = [n * len(rows) // many_ for n in range(many_ + 1)]
   high = [(sum(those[a:b]) / (b - a) - low) / span_ * 48 for a, b in zip(ends, ends[1:])]
   for y in range(5, -1, -1):
-    yield text(*[(" ▁▂▃▄▅▆▇█"[max(0, min(8, round(h - 8 * y)))] * each, INKS[0], f"point {key_} {a} {b}") for h, a, b in zip(high, ends, ends[1:])], lead=({5: most, 0: f"{low:g}"}.get(y, "").rjust(left - 2) + "  ", "dim aside"), cut=True, role="code")
+    yield text(*[(" ▁▂▃▄▅▆▇█"[max(0, min(8, round(h - 8 * y)))] * w, INKS[0], f"point {key_} {a} {b}") for h, a, b, w in zip(high, ends, ends[1:], each)], lead=({5: most, 0: f"{low:g}"}.get(y, "").rjust(left - 2) + "  ", "dim aside"), cut=True, role="code")
   first, last = rows[0][0], rows[-1][0]
-  yield text((first + " " * max(2, many_ * each - size(first) - size(last)) + last, "dim"), lead=" " * left, cut=True, role="code")
+  room = wide - size(first) - size(last)
+  yield text((first + " " * max(2, room - left) + last, "dim"), lead=" " * max(0, min(left, room - 2)), cut=True, role="code")
 def points(which): key_, a, b = map(int, which.split()); return "   ".join(bodies[key_].split("\n")[a:b])
 @press("point", tip=points)
 def _(which): notice(points(which), "", 6)  # a finger rests on nothing, so it presses
