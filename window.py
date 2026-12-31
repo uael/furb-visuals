@@ -27,7 +27,7 @@ def cells(line):
   made = line.strip().rsplit(None, 1)
   return made if made[1:] and number(made[1]) is not None else [line.strip()]
 def size(said): return measured([[said]])
-def room_of(wide): return min(wide or READS, me.width - 2 * edge() - 6)
+def room_of(wide): return min(wide or me.width, me.width - 2 * edge() - 6)
 
 # A chart: bars for some rows, one for each number in them, and a curve for many.
 
